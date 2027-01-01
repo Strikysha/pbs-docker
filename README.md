@@ -12,10 +12,10 @@ Image: `ghcr.io/strikysha/pbs-docker:latest` and `:<PBS_VERSION>`. The image is 
 
 ## Review and repository roles
 
-Repository settings are not managed by these workflow files. Configure a ruleset for `main` in GitHub settings:
+The active `Protect main` ruleset requires pull requests, the `build-image` check, resolved conversations, and up-to-date branches; it blocks force-pushes and branch deletion. It has no bypass actors.
 
-- Require pull requests, the `build-image` check, and resolved conversations; block force-pushes and branch deletion.
-- This repository currently has one human maintainer. Do not require human approvals yet: the PR author cannot approve their own change, and there is no independent reviewer. The owner should review Dependabot PRs and self-review authored PRs alongside the required build check. Add a second trusted maintainer before requiring approvals or CODEOWNERS.
-- Keep repository administration with the owner/admin. Grant `write` only to trusted contributors who need to push or merge; use `triage` for issue/PR coordination. Do not treat a bot review or the PR author's self-review as independent approval.
+This repository currently has one human maintainer, so the ruleset does not require human approvals. The owner reviews Dependabot PRs and self-reviews authored PRs alongside the required build check. Add a second trusted maintainer before requiring approvals or CODEOWNERS; do not treat a bot review or the PR author's self-review as independent approval.
+
+Keep repository administration with the owner/admin. Grant `write` only to trusted contributors who need to push or merge; use `triage` for issue/PR coordination.
 
 The CI workflow does not publish packages or use repository secrets on pull requests. The publishing job receives `packages: write` only on `main`.
