@@ -1,12 +1,12 @@
 name: build
 on:
+  schedule:
+    - cron: "0 5 * * *"
   workflow_dispatch:
     inputs:
       pbs_version:
-        description: PBS package version
-        default: 4.2.16-3
-  push:
-    tags: ["v*"]
+        description: PBS version (empty = latest in pbs-no-subscription)
+        default: ""
 permissions:
   contents: read
   packages: write
@@ -19,16 +19,29 @@ jobs:
         id: v
         run: |
           V="${{ inputs.pbs_version }}"
-          [ -z "$V" ] && V="${GITHUB_REF_NAME#v}"
+          if [ -z "$V" ]; then
+            V=$(curl -fsSL http://download.proxmox.com/debian/pbs/dists/trixie/pbs-no-subscription/binary-amd64/Packages.gz \
+              | gunzip | awk '/^Package: proxmox-backup-server$/{f=1;next} /^Package:/{f=0} f&&/^Version:/{print $2}' | sort -V | tail -1)
+          fi
+          [ -n "$V" ] || { echo "no version"; exit 1; }
           echo "v=$V" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: exists
+        id: e
+        run: |
+          if docker manifest inspect ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }} >/dev/null 2>&1 && [ -z "${{ inputs.pbs_version }}" ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/build-push-action@v6
+        if: steps.e.outputs.skip != '1'
         with:
           context: .
           push: true
           build-args: PBS_VERSION=${{ steps.v.outputs.v }}
-          tags: ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }}
+          tags: |
+            ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }}
+            ghcr.io/strikysha/pbs-docker:latest
