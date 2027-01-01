@@ -56,9 +56,10 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           LATEST: ${{ steps.version.outputs.latest }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [ "$LATEST" = 1 ] && docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+          if [ "$EVENT_NAME" = "schedule" ] && [ "$LATEST" = 1 ] && docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
             docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$VERSION"
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi

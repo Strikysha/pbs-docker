@@ -6,8 +6,8 @@ Image: `ghcr.io/strikysha/pbs-docker:latest` and `:<PBS_VERSION>`. The image is 
 
 ## Build and publish
 
-- Pull requests and pushes to `main` resolve the latest PBS package version and build the image without publishing it. This workflow has only `contents: read` permission.
-- The publish workflow runs on pushes to `main`, daily at 05:00 UTC, and manually. It publishes the version tag and updates `:latest` only for automatic builds. A manually selected PBS version never moves `:latest`.
+- Pull requests build the latest PBS package without publishing it; pushes to `main` run this read-only validation and the publisher. The PR workflow has only `contents: read` permission.
+- The publish workflow runs on pushes to `main`, daily at 05:00 UTC, and manually. Main pushes always rebuild so Dockerfile/entrypoint changes reach GHCR; the daily run skips an existing PBS version tag and only retags `:latest`. Manual builds publish the version tag and never move `:latest`.
 - Published builds use BuildKit cache, SBOM and provenance attestations. Action references are pinned to commit SHAs; Dependabot checks GitHub Actions and the Debian base image weekly.
 
 ## Review and repository roles
