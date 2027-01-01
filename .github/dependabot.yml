@@ -2,9 +2,13 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    reviewers:
+      - Strikysha
     schedule:
       interval: weekly
   - package-ecosystem: docker
     directory: /
+    reviewers:
+      - Strikysha
     schedule:
       interval: weekly

@@ -14,7 +14,7 @@ Image: `ghcr.io/strikysha/pbs-docker:latest` and `:<PBS_VERSION>`. The image is 
 
 The active `Protect main` ruleset requires pull requests, the `build-image` check, resolved conversations, and up-to-date branches; it blocks force-pushes and branch deletion. It has no bypass actors.
 
-This repository currently has one human maintainer, so the ruleset does not require human approvals. The owner reviews Dependabot PRs and self-reviews authored PRs alongside the required build check. Add a second trusted maintainer before requiring approvals or CODEOWNERS; do not treat a bot review or the PR author's self-review as independent approval.
+This repository currently has one human maintainer, so the ruleset does not require human approvals. Dependabot requests review from `@Strikysha`; the owner reviews bot PRs and self-reviews authored PRs alongside the required build check. Add a second trusted maintainer before requiring approvals or CODEOWNERS; do not treat a bot review or the PR author's self-review as independent approval.
 
 Keep repository administration with the owner/admin. Grant `write` only to trusted contributors who need to push or merge; use `triage` for issue/PR coordination.
 
