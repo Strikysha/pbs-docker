@@ -34,6 +34,7 @@ jobs:
         id: e
         run: |
           if docker manifest inspect ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }} >/dev/null 2>&1 && [ -z "${{ inputs.pbs_version }}" ]; then
+            docker buildx imagetools create -t ghcr.io/strikysha/pbs-docker:latest ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }}
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
       - uses: docker/build-push-action@v6
