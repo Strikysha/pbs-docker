@@ -5,44 +5,59 @@ on:
   workflow_dispatch:
     inputs:
       pbs_version:
-        description: PBS version (empty = latest in pbs-no-subscription)
+        description: PBS version (empty = latest in pbs-no-subscription). Explicit versions never move :latest.
         default: ""
 permissions:
   contents: read
   packages: write
+concurrency:
+  group: build
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/strikysha/pbs-docker
 jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: version
         id: v
+        env:
+          INPUT: ${{ inputs.pbs_version }}
         run: |
-          V="${{ inputs.pbs_version }}"
-          if [ -z "$V" ]; then
-            V=$(curl -fsSL http://download.proxmox.com/debian/pbs/dists/trixie/pbs-no-subscription/binary-amd64/Packages.gz \
-              | gunzip | awk '/^Package: proxmox-backup-server$/{f=1;next} /^Package:/{f=0} f&&/^Version:/{print $2}' | sort -V | tail -1)
+          set -euo pipefail
+          if [ -n "$INPUT" ]; then
+            V="$INPUT"; LATEST=0
+          else
+            curl -fsSL https://download.proxmox.com/debian/pbs/dists/trixie/pbs-no-subscription/binary-amd64/Packages.gz | gunzip > Packages
+            V=$(awk '/^Package: proxmox-backup-server$/{f=1;next} /^Package:/{f=0} f&&/^Version:/{print $2}' Packages | sort -V | tail -1)
+            LATEST=1
           fi
-          [ -n "$V" ] || { echo "no version"; exit 1; }
+          [[ "$V" =~ ^[0-9]+(\.[0-9]+)*-[0-9]+$ ]] || { echo "bad version: $V"; exit 1; }
           echo "v=$V" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: exists
         id: e
+        env:
+          V: ${{ steps.v.outputs.v }}
+          LATEST: ${{ steps.v.outputs.latest }}
         run: |
-          if docker manifest inspect ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }} >/dev/null 2>&1 && [ -z "${{ inputs.pbs_version }}" ]; then
-            docker buildx imagetools create -t ghcr.io/strikysha/pbs-docker:latest ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }}
+          set -euo pipefail
+          if [ "$LATEST" = 1 ] && docker manifest inspect "$IMAGE:$V" >/dev/null 2>&1; then
+            docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$V"
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         if: steps.e.outputs.skip != '1'
         with:
           context: .
           push: true
           build-args: PBS_VERSION=${{ steps.v.outputs.v }}
           tags: |
-            ghcr.io/strikysha/pbs-docker:${{ steps.v.outputs.v }}
-            ghcr.io/strikysha/pbs-docker:latest
+            ${{ env.IMAGE }}:${{ steps.v.outputs.v }}
+            ${{ steps.v.outputs.latest == '1' && format('{0}:latest', env.IMAGE) || '' }}

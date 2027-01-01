@@ -1,7 +1,8 @@
 #!/bin/bash
 set -eu
 mkdir -p /run/proxmox-backup
-chown -R backup:backup /run/proxmox-backup /datastore
+chown -R backup:backup /run/proxmox-backup
+[ "$(stat -c %U /datastore)" = backup ] || chown backup:backup /datastore
 
 LIB=/usr/lib/x86_64-linux-gnu/proxmox-backup
 "$LIB/proxmox-backup-api" &
