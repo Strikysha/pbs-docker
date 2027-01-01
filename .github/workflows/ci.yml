@@ -1,0 +1,34 @@
+name: ci
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+permissions:
+  contents: read
+concurrency:
+  group: image-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve latest PBS version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(bash scripts/latest-pbs-version.sh)
+          printf 'pbs_version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          printf 'Building PBS version %s\n' "$version"
+      - name: Build image without publishing
+        env:
+          PBS_VERSION: ${{ steps.version.outputs.pbs_version }}
+        run: >-
+          docker build --pull --platform linux/amd64
+          --build-arg "PBS_VERSION=${PBS_VERSION}"
+          --tag pbs-docker:ci .
